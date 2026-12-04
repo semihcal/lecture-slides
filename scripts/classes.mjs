@@ -56,3 +56,35 @@ export function listDecks(cls) {
     .filter(name => !name.startsWith('_') && existsSync(join(lectures, name, 'slides.md')))
     .sort()
 }
+
+// A deck's title and topic from its slides.md: "COMP 1600 – Topic" gives
+// "Topic" (the course code, and a week label if an older deck still has one,
+// are dropped).
+export function readDeckTitle(cls, name) {
+  const text = readFileSync(join(cls.dir, 'lectures', name, 'slides.md'), 'utf8')
+  const head = text.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ''
+  const title = head.match(/^title:\s*(.+)$/m)?.[1].trim() || name
+  const topic = title.replace(/^.*?\s+[–-]\s+/, '').replace(/^Week \d+, Lecture \d+\s+[–-]\s+/, '')
+  return { title, topic }
+}
+
+// File names of the PowerPoint copies in classes/<id>/powerpointslides/, as a
+// Map from deck folder name to file name. Each name is the course code and the
+// deck's topic, e.g. COMP1600-2D-Arrays.pptx, so neither the file nor its
+// download link shows the deck folder's week number. If two decks share a
+// topic, the later one gets -2, -3, ...
+export function pptxNames(cls) {
+  const code = cls.code.replace(/\s+/g, '')
+  const names = new Map()
+  const used = new Set()
+  for (const deck of listDecks(cls)) {
+    const slug = readDeckTitle(cls, deck).topic.normalize('NFKD')
+      .replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'slides'
+    let file = `${code}-${slug}.pptx`
+    for (let n = 2; used.has(file.toLowerCase()); n++)
+      file = `${code}-${slug}-${n}.pptx`
+    used.add(file.toLowerCase())
+    names.set(deck, file)
+  }
+  return names
+}

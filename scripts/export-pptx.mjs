@@ -1,4 +1,5 @@
-// Exports decks to classes/<class>/powerpointslides/<deck>.pptx. Each class
+// Exports decks to classes/<class>/powerpointslides/<CODE>-<Topic>.pptx (named
+// after the deck's topic, never its week; see pptxNames in classes.mjs). Each class
 // home page links to these files so students can download them, so the
 // speaker notes are removed from each file after it is exported.
 //   npm run export:pptx                                  every class
@@ -8,7 +9,7 @@
 import { execSync } from 'node:child_process'
 import { existsSync, mkdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { listClasses, listDecks, readClass, root, selectedClassId } from './classes.mjs'
+import { listClasses, listDecks, pptxNames, readClass, root, selectedClassId } from './classes.mjs'
 import { stripNotes } from './strip-pptx-notes.mjs'
 
 const classId = selectedClassId()
@@ -22,11 +23,14 @@ for (const cls of classId ? [readClass(classId)] : listClasses()) {
   const output = join(cls.dir, 'powerpointslides')
   mkdirSync(output, { recursive: true })
   const names = selectedDeck ? [selectedDeck] : listDecks(cls)
+  const files = pptxNames(cls)
   for (const name of names) {
     const entry = join(cls.dir, 'lectures', name, 'slides.md')
     if (!existsSync(entry))
       throw new Error(`Deck not found: classes/${cls.id}/lectures/${name}`)
-    const file = join(output, `${name}.pptx`)
+    if (!files.has(name))
+      throw new Error(`classes/${cls.id}/lectures/${name} is a draft (its name starts with "_"), so it has no download.`)
+    const file = join(output, files.get(name))
     console.log(`\n=== ${cls.id}/${name} ===`)
     try {
       execSync(
