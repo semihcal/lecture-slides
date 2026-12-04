@@ -1,0 +1,24 @@
+node_modules
+dist
+.slidev
+.vite
+*.local
+*.log
+components.d.ts
+*.pptx
+# Exported PowerPoint copies of the decks are published for download.
+!classes/*/powerpointslides/*.pptx
+.DS_Store
+Thumbs.db
+.agents/
+.claude/
+skills-lock.json
+
+# Every deck in classes/<class>/lectures/ is published. To keep a deck out of
+# the site while you work on it, start its folder name with an underscore,
+# e.g. classes/comp1600/lectures/_week15-1.
+classes/*/lectures/_*/
+!classes/_template/lectures/_example/
+classes/*/lectures/*/node_modules/
+classes/*/lectures/*/dist/
+.slidev/
