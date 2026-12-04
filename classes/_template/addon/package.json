@@ -1,0 +1,10 @@
+{
+  "name": "slidev-addon-class",
+  "version": "1.0.0",
+  "private": true,
+  "description": "This class's own interactive components. Every deck of the class loads this addon next to the shared theme.",
+  "keywords": ["slidev-addon", "slidev"],
+  "engines": {
+    "slidev": ">=0.48.0"
+  }
+}

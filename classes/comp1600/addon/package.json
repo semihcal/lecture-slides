@@ -1,0 +1,10 @@
+{
+  "name": "slidev-addon-comp1600",
+  "version": "1.0.0",
+  "private": true,
+  "description": "COMP 1600's own interactive components. Every COMP 1600 deck loads this addon next to the shared theme.",
+  "keywords": ["slidev-addon", "slidev"],
+  "engines": {
+    "slidev": ">=0.48.0"
+  }
+}

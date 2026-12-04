@@ -1,0 +1,52 @@
+// Exports decks to classes/<class>/powerpointslides/<deck>.pptx. Each class
+// home page links to these files so students can download them, so the
+// speaker notes are removed from each file after it is exported.
+//   npm run export:pptx                                  every class
+//   CLASS=comp1600 npm run export:pptx                   one class
+//   CLASS=comp1600 DECK=week10-1 npm run export:pptx     one deck
+// Run from inside a class folder, CLASS defaults to that class.
+import { execSync } from 'node:child_process'
+import { existsSync, mkdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { listClasses, listDecks, readClass, root, selectedClassId } from './classes.mjs'
+import { stripNotes } from './strip-pptx-notes.mjs'
+
+const classId = selectedClassId()
+const selectedDeck = process.env.DECK?.trim()
+if (selectedDeck && !classId)
+  throw new Error('DECK needs a class: set CLASS too, or run the command from inside the class folder.')
+
+const failed = []
+let done = 0
+for (const cls of classId ? [readClass(classId)] : listClasses()) {
+  const output = join(cls.dir, 'powerpointslides')
+  mkdirSync(output, { recursive: true })
+  const names = selectedDeck ? [selectedDeck] : listDecks(cls)
+  for (const name of names) {
+    const entry = join(cls.dir, 'lectures', name, 'slides.md')
+    if (!existsSync(entry))
+      throw new Error(`Deck not found: classes/${cls.id}/lectures/${name}`)
+    const file = join(output, `${name}.pptx`)
+    console.log(`\n=== ${cls.id}/${name} ===`)
+    try {
+      execSync(
+        `npx slidev export "${entry}" --format pptx --output "${file}" --timeout 120000`,
+        { cwd: root, stdio: 'inherit' },
+      )
+      // A full disk can leave an empty file behind without an error.
+      if (!existsSync(file) || statSync(file).size === 0)
+        throw new Error('empty file')
+      await stripNotes(file)
+      done++
+    }
+    catch {
+      failed.push(`${cls.id}/${name}`)
+    }
+  }
+}
+
+if (failed.length) {
+  console.error(`\nExport failed for: ${failed.join(', ')}`)
+  process.exit(1)
+}
+console.log(`\nExported ${done} deck(s).`)

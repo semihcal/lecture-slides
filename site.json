@@ -1,0 +1,8 @@
+{
+  "title": "Lecture Slides",
+  "intro": "Interactive lecture slides for each class. Choose a class to see its lectures.",
+  "tabs": [
+    { "label": "Home", "href": "" },
+    { "label": "Lectures", "menu": "classes" }
+  ]
+}
