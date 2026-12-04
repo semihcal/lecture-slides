@@ -57,13 +57,15 @@ function main() {
   writeFileSync(join(output, '.nojekyll'), '')
 }
 
-// site.json: the main page's title, intro text and tabs. A tab is either a
-// link, { "label": "Home", "href": "" } (relative to the site root), or the
-// class menu, { "label": "Lectures", "menu": "classes" }.
+// site.json: the name in the top-left corner of the tab bar (brand), the main
+// page's title, intro text and tabs. A tab is either a link,
+// { "label": "Home", "href": "" } (relative to the site root), or the class
+// menu, { "label": "Lectures", "menu": "classes" }.
 function readSite() {
   const file = join(root, 'site.json')
   const info = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
   return {
+    brand: info.brand || info.title || 'Lecture Slides',
     title: info.title || 'Lecture Slides',
     intro: info.intro || '',
     tabs: info.tabs || [{ label: 'Home', href: '' }, { label: 'Lectures', menu: 'classes' }],
@@ -155,7 +157,7 @@ function navBar(up, current) {
   return `
     <nav class="topbar" aria-label="Site">
       <div class="topbar-inner">
-        <a class="brand" href="${up || './'}">${escape(site.title)}</a>
+        <a class="brand" href="${up || './'}">${escape(site.brand)}</a>
         <ul class="tabs">${items}
         </ul>
       </div>
