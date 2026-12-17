@@ -78,7 +78,9 @@ export function pptxNames(cls) {
   const names = new Map()
   const used = new Set()
   for (const deck of listDecks(cls)) {
-    const slug = readDeckTitle(cls, deck).topic.normalize('NFKD')
+    // Accented letters become plain ones (Vigenère → Vigenere): NFKD splits
+    // "è" into "e" plus an accent mark, and the marks are dropped.
+    const slug = readDeckTitle(cls, deck).topic.normalize('NFKD').replace(/\p{M}/gu, '')
       .replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'slides'
     let file = `${code}-${slug}.pptx`
     for (let n = 2; used.has(file.toLowerCase()); n++)
