@@ -11,11 +11,12 @@
 import { computed } from 'vue'
 import { useSyncedState } from '../../../../theme/composables/useSyncedState'
 
+const props = withDefaults(defineProps<{ startTab?: 'shift' | 'sub' }>(), { startTab: 'shift' })
 const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 const LECTURE_KEY = 'INOVZHAPTRGEUFDWSBQYLKMJCX'
 
 const s = useSyncedState('substitutiondemo', {
-  tab: 'shift' as 'shift' | 'sub',
+  tab: props.startTab as 'shift' | 'sub',
   shift: 3,
   shiftMode: 'enc' as 'enc' | 'dec',
   shiftMsg: 'KILL EDWARD',
@@ -83,7 +84,7 @@ const message = computed(() => {
     <div class="sd-table" aria-hidden="true">
       <div class="sd-tr"><span class="sd-th">plain</span><span v-for="c in ALPHA" :key="c" class="sd-c top">{{ c }}</span></div>
       <div class="sd-tr">
-        <span class="sd-th">cipher</span>
+        <span class="sd-th">{{ s.tab === 'sub' ? 'key' : 'cipher' }}</span>
         <template v-if="s.tab === 'shift'"><span v-for="(c, i) in shifted" :key="i" class="sd-c bot">{{ c }}</span></template>
         <template v-else-if="!s.building"><span v-for="(c, i) in s.key" :key="i" class="sd-c bot">{{ c }}</span></template>
         <template v-else><span v-for="i in 26" :key="i" class="sd-c bot" :class="{ empty: i > s.partial.length }">{{ s.partial[i - 1] ?? '' }}</span></template>
