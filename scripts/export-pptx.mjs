@@ -1,7 +1,7 @@
 // Exports decks to classes/<class>/powerpointslides/<CODE>-<Topic>.pptx (named
-// after the deck's topic, never its week; see pptxNames in classes.mjs). Each class
-// home page links to these files so students can download them, so the
-// speaker notes are removed from each file after it is exported.
+// after the deck's topic, never its week; see pptxNames in classes.mjs), with
+// the speaker notes removed. These are local copies only: .pptx files are
+// ignored by git and the website has no PowerPoint downloads.
 //   npm run export:pptx                                  every class
 //   CLASS=comp1600 npm run export:pptx                   one class
 //   CLASS=comp1600 DECK=week10-1 npm run export:pptx     one deck

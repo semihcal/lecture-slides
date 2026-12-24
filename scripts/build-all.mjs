@@ -2,16 +2,15 @@
 //   dist/index.html              main page: tab bar + one card per class
 //   dist/<class>/index.html      class home page: one card per deck
 //   dist/<class>/<deck>/         each deck as a static Slidev site
-//   dist/<class>/pptx/           PowerPoint copies for download
 //
 //   npm run build:all                          every class
 //   CLASS=comp1600 npm run build:all           one class (and the main page)
 //   CLASS=comp1600 DECK=week10-1 npm run build:all   one deck
 // Run from inside a class folder, CLASS defaults to that class.
 import { execSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { listClasses, listDecks, pptxNames, readClass, readDeckTitle, root, selectedClassId } from './classes.mjs'
+import { listClasses, listDecks, readClass, readDeckTitle, root, selectedClassId } from './classes.mjs'
 
 const output = join(root, 'dist')
 const basePath = (process.env.BASE_PATH || '').replace(/^\/+|\/+$/g, '')
@@ -48,8 +47,7 @@ function main() {
     }
     // The class home page lists every deck, so it is written in full even when
     // only one deck was rebuilt.
-    const files = pptxNames(cls)
-    writeClassPage(cls, listDecks(cls).map(name => readDeck(cls, name, files.get(name))))
+    writeClassPage(cls, listDecks(cls).map(name => readDeck(cls, name)))
   }
 
   copyFonts()
@@ -77,7 +75,7 @@ function readSite() {
 // - info:  the 2 to 3 sentence summary
 // - picture: lectures/<deck>/public/cover.png, .jpg or .webp if present,
 //   otherwise the drawing on the deck's cover slide
-function readDeck(cls, name, pptxName) {
+function readDeck(cls, name) {
   const deckDir = join(cls.dir, 'lectures', name)
   const text = readFileSync(join(deckDir, 'slides.md'), 'utf8')
   const head = text.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ''
@@ -92,12 +90,7 @@ function readDeck(cls, name, pptxName) {
   let art = text.match(/<div class="cover-art"[^>]*>[\s\S]*?(<svg[\s\S]*?<\/svg>)/)?.[1] ?? ''
   // Each drawing defines its own arrowhead; give it a unique id on this page.
   art = art.replace(/\bcover-arrow\b/g, `cover-arrow-${name}`)
-  // PowerPoint copy made by `npm run export:pptx`, if there is one. It is
-  // named after the topic (see pptxNames in classes.mjs).
-  const pptxFile = join(cls.dir, 'powerpointslides', pptxName)
-  const pptxSize = existsSync(pptxFile) ? statSync(pptxFile).size : 0
-  const pptx = pptxSize > 0 ? { file: pptxFile, fileName: pptxName, mb: (pptxSize / 1e6).toFixed(1) } : null
-  return { name, title, topic, info, photo, art, pptx }
+  return { name, title, topic, info, photo, art }
 }
 
 function escape(text) {
@@ -236,29 +229,15 @@ function writeClassPage(cls, decks) {
   const classOut = join(output, cls.id)
   mkdirSync(classOut, { recursive: true })
 
-  // PowerPoint copies go in dist/<class>/pptx/ so students can download them,
-  // under the same topic-based names they have in powerpointslides/.
-  const pptxDir = join(classOut, 'pptx')
-  rmSync(pptxDir, { recursive: true, force: true })
-  for (const deck of decks) {
-    if (deck.pptx) {
-      mkdirSync(pptxDir, { recursive: true })
-      copyFileSync(deck.pptx.file, join(pptxDir, deck.pptx.fileName))
-    }
-  }
+  // The site has no PowerPoint downloads; remove a pptx/ folder left over in
+  // dist/ from an older build so it is not published.
+  rmSync(join(classOut, 'pptx'), { recursive: true, force: true })
 
-  // The whole card opens the slides (the "Open the slides" link covers it);
-  // the download link sits above that cover so it can be clicked on its own.
+  // The whole card opens the slides (the "Open the slides" link covers it).
   const cards = decks.map((deck) => {
     const picture = deck.photo
       ? `<img src="./${deck.name}/${deck.photo}" alt="">`
       : deck.art || '<div class="no-art"></div>'
-    const download = deck.pptx
-      ? `
-            <a class="download" href="./pptx/${escape(deck.pptx.fileName)}" download="${escape(deck.pptx.fileName)}">
-              <span aria-hidden="true">↓</span> Download PPTX <span class="size">(${deck.pptx.mb} MB)</span>
-            </a>`
-      : ''
     return `
       <li>
         <div class="card">
@@ -267,7 +246,7 @@ function writeClassPage(cls, decks) {
             <h2>${escape(deck.topic)}</h2>
             <p>${escape(deck.info)}</p>
             <div class="links">
-              <a class="open" href="./${deck.name}/" aria-label="Open the slides: ${escape(deck.topic)}">Open the slides <span aria-hidden="true">→</span></a>${download}
+              <a class="open" href="./${deck.name}/" aria-label="Open the slides: ${escape(deck.topic)}">Open the slides <span aria-hidden="true">→</span></a>
             </div>
           </div>
         </div>
@@ -464,22 +443,6 @@ function styles() {
       .open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
       .card:hover .open span { margin-left: 4px; }
       .count { font-size: 15px; color: var(--muted); }
-      .download {
-        position: relative;
-        z-index: 1;
-        padding: 6px 14px;
-        border-radius: 999px;
-        border: 1.5px solid var(--accent-2);
-        background: #fff;
-        color: var(--accent-2);
-        font-size: 15px;
-        font-weight: 600;
-        text-decoration: none;
-        transition: background .15s ease, color .15s ease;
-      }
-      .download:hover { background: var(--accent-2); color: #fff; }
-      .download:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-      .download .size { font-weight: 400; opacity: .8; }
       @media (max-width: 620px) {
         .topbar-inner { padding: 0 12px; }
         .brand { font-size: 16px; }
