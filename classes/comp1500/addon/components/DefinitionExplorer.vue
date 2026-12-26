@@ -1,14 +1,19 @@
 <script setup lang="ts">
-// The formal definition of an algorithm; click a phrase to see what it means.
+// A definition with highlighted phrases; click one to see it in plain words.
+// Without `parts` it shows the formal definition of an algorithm (week01-1).
 import { useSyncedState } from '../../../../theme/composables/useSyncedState'
 
-const parts = [
+interface Part { pre: string, t: string, post: string, say: string }
+const props = defineProps<{ parts?: Part[] }>()
+
+const algorithm: Part[] = [
   { pre: 'A ', t: 'well-ordered', post: ' collection of ', say: 'The steps have a clear order. You always know what comes next.' },
   { pre: '', t: 'unambiguous', post: ' and ', say: 'Each step has exactly one meaning. Nobody has to guess.' },
   { pre: '', t: 'effectively computable', post: ' operations that, when executed, ', say: 'Each step is something the machine can really do.' },
   { pre: '', t: 'produces a result', post: ' and ', say: 'You get an output, or the problem is solved.' },
   { pre: '', t: 'halts in a finite amount of time', post: '.', say: 'It stops. “Halts” is just another word for stops.' },
 ]
+const parts = props.parts ?? algorithm
 const s = useSyncedState('defexplorer', { on: null as number | null })
 </script>
 
